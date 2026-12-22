@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>ویس چت ساده من</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: Tahoma; text-align: center; padding: 50px; }
+        #status { color: green; }
+        .container { border: 1px solid #ccc; padding: 20px; border-radius: 10px; display: inline-block; }
+        input { padding: 10px; margin: 10px; }
+        button { padding: 10px 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ویس چت پایه 🎙️</h1>
+    <p>ID شما: <span id="my-id">در حال دریافت...</span></p>
+    
+    <input type="text" id="remote-id" placeholder="ID دوست خود را وارد کنید">
+    <button onclick="makeCall()">تماس صوتی</button>
+    
+    <p id="status"></p>
+</div>
+
+<script>
+    // ۱. ایجاد یک ID منحصر به فرد برای شما
+    const peer = new Peer(); 
+    let myStream;
+
+    // نمایش ID شما در صفحه
+    peer.on('open', (id) => {
+        document.getElementById('my-id').innerText = id;
+    });
+
+    // ۲. گرفتن دسترسی به میکروفون
+    navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then((stream) => {
+        myStream = stream;
+        document.getElementById('status').innerText = "میکروفون آماده است.";
+    });
+
+    // ۳. گوش دادن به تماس‌های ورودی
+    peer.on('call', (call) => {
+        call.answer(myStream); // پاسخ دادن با صدای خودمان
+        call.on('stream', (remoteStream) => {
+            playStream(remoteStream); // پخش صدای طرف مقابل
+        });
+    });
+
+    // ۴. تابع برقراری تماس
+    function makeCall() {
+        const remoteId = document.getElementById('remote-id').value;
+        const call = peer.call(remoteId, myStream);
+        call.on('stream', (remoteStream) => {
+            playStream(remoteStream);
+        });
+    }
+
+    // ۵. تابع پخش صدا در مرورگر
+    function playStream(stream) {
+        const audio = document.createElement('audio');
+        audio.srcObject = stream;
+        audio.autoplay = true;
+        document.body.appendChild(audio);
+        document.getElementById('status').innerText = "در حال مکالمه...";
+    }
+</script>
+
+</body>
+</html>
